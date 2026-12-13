@@ -14,4 +14,10 @@ test-extract/
 scripts/clean-project.ps1
 # Visual Studio local caches and workspace state
 **/.vs/
+# 本地凭证与私钥：绝不入库
+.gh-token
+.gh-token.*
+*.token
+*.key
+!.github/**/*.key
 Video/
