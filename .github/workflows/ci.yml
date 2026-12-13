@@ -59,7 +59,7 @@ jobs:
       - name: Configure desktop build credentials
         # 只有仓库里配置了对应 secrets 才注入构建凭证；未配置时跳过，
         # 后续发布步骤会自动省略该配置（csproj 用 Exists 条件引用）。
-        if: github.event_name != 'pull_request' && secrets.MICROSOFT_CLIENT_ID != '' && secrets.CURSEFORGE_API_KEY != ''
+        if: github.event_name != 'pull_request' && env.MICROSOFT_CLIENT_ID != '' && env.CURSEFORGE_API_KEY != ''
         shell: pwsh
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
@@ -425,13 +425,13 @@ jobs:
           if ($Matches['channel'] -in @('beta', 'alpha')) { $version += '-' + $Matches['channel'] + $Matches['revision'] }
           "CMC_RELEASE_VERSION=$version" >> $env:GITHUB_ENV
       - name: Configure Microsoft login
-        if: github.event_name != 'pull_request' && secrets.MICROSOFT_CLIENT_ID != ''
+        if: github.event_name != 'pull_request' && env.MICROSOFT_CLIENT_ID != ''
         shell: pwsh
         env:
           MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
         run: ./scripts/configure-microsoft-client.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'microsoft-client.json')
       - name: Configure CurseForge API key
-        if: github.event_name != 'pull_request' && secrets.CURSEFORGE_API_KEY != ''
+        if: github.event_name != 'pull_request' && env.CURSEFORGE_API_KEY != ''
         shell: pwsh
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
@@ -497,7 +497,7 @@ jobs:
         shell: pwsh
         run: ./scripts/package-release.ps1 -PublishDirectory '${{ matrix.publish-dir }}' -ArchivePath '${{ matrix.scan-archive }}'
       - name: Check CurseForge credential exposure
-        if: github.event_name != 'pull_request' && secrets.CURSEFORGE_API_KEY != ''
+        if: github.event_name != 'pull_request' && env.CURSEFORGE_API_KEY != ''
         shell: pwsh
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
