@@ -62,6 +62,50 @@ public static class CertificatePolicy
     }
 
     /// <summary>
+    /// 检查叶子证书是否命中"指纹白名单"（自建分发源的自签证书）。
+    /// 匹配方式是证书 DER 的 SHA-256，完全一致才放行，等于把那张证书本身当公钥钉死。
+    /// </summary>
+    /// <summary>
+    /// Checks whether the leaf certificate matches the pin list (self-signed
+    /// certificates of our own distribution mirror). Matching is a SHA-256 of
+    /// the DER certificate, so the exact certificate is pinned — equivalent to
+    /// pinning its key.
+    /// </summary>
+    /// <param name="leaf">叶子证书。/ The leaf certificate.</param>
+    /// <returns>命中任一指纹则为 true。/ True when any pin matches.</returns>
+    public static bool MatchesPin(X509Certificate2 leaf)
+    {
+        string[] pins;
+        try
+        {
+            var raw = ServerEdition.Current.ModSync.TrustedCertSha256;
+            if (string.IsNullOrWhiteSpace(raw))
+                return false;
+            pins = raw.Split([',', ';', ' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+        }
+        catch
+        {
+            // 配置读取异常绝不能让所有连接一起失败。
+            // A config read failure must never break every connection.
+            return false;
+        }
+        if (pins.Length == 0)
+            return false;
+
+        var thumbprint = Convert.ToHexString(SHA256.HashData(leaf.RawData));
+        foreach (var pin in pins)
+        {
+            var normalized = pin.Replace(":", "").Trim();
+            if (
+                normalized.Length == thumbprint.Length
+                && string.Equals(normalized, thumbprint, StringComparison.OrdinalIgnoreCase)
+            )
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
     /// 验证 TLS 证书链：先检查拒绝列表（优先于用户的 SSL 错误忽略选项），
     /// 再根据链完整性与忽略选项决定是否放行。
     /// </summary>
@@ -105,6 +149,13 @@ public static class CertificatePolicy
                 blocked?.Invoke(authority);
                 return false;
             }
+            // 指纹白名单：自建分发源的自签证书，指纹一致才放行；
+            // 即便链不受信任（自签必然如此）也无需玩家手动勾选“忽略 SSL 错误”。
+            // Pinned self-signed mirror certificates: an exact fingerprint match
+            // is accepted even though the chain is untrusted, so players never
+            // have to enable "ignore SSL errors".
+            if (MatchesPin(leaf))
+                return true;
             // 空链只能靠显式“忽略 SSL 错误”放行，避免以“无错误”名义绕过校验。
             if (!hasChain)
                 return ignoreSslErrors;

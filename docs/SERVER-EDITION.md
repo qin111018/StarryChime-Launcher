@@ -1,0 +1,139 @@
+# 服务器定制版运维手册
+
+本文档写给**服主**，说明星空长鸣启动器如何分发客户端文件，以及换整合包时怎么更新。
+玩家不需要看这里。
+
+---
+
+## 一、整体结构
+
+```
+玩家电脑                                    服务器 (43.226.59.11)
+┌──────────────────────┐                   ┌──────────────────────────────┐
+│ 启动器                │                   │ nginx :8080 (HTTPS 自签)      │
+│  1. 拉 sync-manifest │ ── HTTPS 50505 ─▶ │   /modpack/sync-manifest.json │
+│  2. 逐文件比对 sha256 │                   │   /modpack/files/…            │
+│  3. 补齐缺失/不符文件 │                   │      ↑ /data/modpack-dist/files│
+│  4. 启动游戏          │                   └──────────────────────────────┘
+└──────────────────────┘
+```
+
+- **内网端口** `8080`，机房映射到公网 `50505`。启动器里填的是 `50505`。
+- 站点使用**自签证书**（CN=mcmsoo.top）。启动器只信任配置中钉死的证书指纹，
+  不放宽任何其他站点的 TLS 校验 —— 玩家无需勾选「忽略 SSL 错误」。
+- 证书换了（重签）就必须同步更新 `server-edition.json` 的 `trustedCertSha256`，
+  否则玩家会拉不到模组。取指纹的命令：
+
+```bash
+openssl x509 -in /etc/nginx/ssl/mcmsoo.crt -noout -fingerprint -sha256
+# 输出的 33:6A:ED:…:D5 去掉冒号，即为 trustedCertSha256
+```
+
+---
+
+## 二、职责边界（重要）
+
+| 谁管 | 管什么 | 说明 |
+|---|---|---|
+| **AutoModpack** | 服务端 77 个模组 | 玩家连服时由它自己同步，启动器**绝不碰** `automodpack/` 目录 |
+| **启动器（本机制）** | 客户端 45 个模组 + config + tacz 资源包光影 | 共 **4827 个文件 / 202.3 MB** |
+
+两套机制各管一摊，互不覆盖。若让启动器也去写 `automodpack/`，
+两边会争抢同一目录，导致玩家反复下载、连服失败。
+
+---
+
+## 三、换整合包 / 更新文件（三步）
+
+在本机仓库根目录执行。
+
+### 1. 重新生成清单
+
+```bash
+python _tools/gen-modpack-manifest.py \
+  "C:/Users/你/Downloads/新整合包.zip" \
+  CMCLauncher/modpack/sync-manifest.json
+```
+
+脚本采用**白名单**，只有 `mods / config / defaultconfigs / resourcepacks /
+shaderpacks / tacz` 会被分发，其余一律不出门；并额外排除按世界/服务器命名的
+本地状态（`config/jei/world`、`config/minihud`、`config/litematica`、
+`config/inventoryprofilesnext`），避免把上传者的书签、投影、交易记录发给全服。
+
+> **绝不要改回黑名单。** 之前用黑名单时，微软账号凭据
+> `launcher_msa_credentials_microsoft_store.bin`、皮肤、日志全都混进了分发目录。
+
+### 2. 打包
+
+```bash
+python _tools/build-client-pack.py \
+  "C:/Users/你/Downloads/新整合包.zip" \
+  CMCLauncher/modpack/sync-manifest.json \
+  .artifacts/dist/client-pack.tar.gz
+```
+
+用 **tar.gz 而不是 zip**：zip 的中文文件名依赖「UTF-8 标志位」，解压端按本地
+代码页解释就会变乱码，进而 404。tar 的文件名是原始字节，逐字节保真。
+包内文件权限固定 `644`，否则 root 的 umask 会让 nginx（www-data）读不到。
+
+### 3. 上传并重建文件树
+
+```bash
+KEY='D:\workbuddy\2026-12-13-19-57-33\_tools\keys\mcmsoo.key'
+scp -i "$KEY" -P 29201 .artifacts/dist/client-pack.tar.gz \
+  CMCLauncher/modpack/sync-manifest.json root@mcmsoo.top:/data/modpack-dist/
+
+ssh -i "$KEY" -p 29201 root@mcmsoo.top '
+  cd /data/modpack-dist && rm -rf files && mkdir -p files
+  tar -xzf client-pack.tar.gz -C files && chmod -R a+rX files
+  find files -type f | wc -l'
+```
+
+**不要漏掉 `chmod -R a+rX`**：tar 解压出的权限若为 `600`，
+nginx 会以 403 拒绝，而错误日志里只写 `Permission denied`，很容易被误判成配置问题。
+
+### 4. 验证
+
+```bash
+python _tools/probe-mirror.py    # 全量巡检，应输出 bad=0
+```
+
+---
+
+## 四、玩家侧的同步规则
+
+- 只补不删：清单外的本地模组仅记录日志，不删除、不移动。
+- 幂等：第二次启动 0 下载、全部跳过（实测 4827/4827 skipped）。
+- 失败不阻断：清单拉不到、单个文件下载失败都只记日志，游戏照常启动。
+- 状态记录：实例根目录 `.cmc-mod-sync.json`，记录上次同步时间与数量，仅供诊断。
+
+---
+
+## 五、自动化验证
+
+真实网络验证默认跳过（CI 无外网），手工执行：
+
+```bash
+CMC_SYNC_LIVE=1 \
+CMC_SYNC_MANIFEST="https://zjs.rainplay.cn:50505/modpack/sync-manifest.json" \
+CMC_SYNC_BASE="https://zjs.rainplay.cn:50505/modpack/files" \
+CMC_SYNC_PIN="336AED7A61F881F626C2257E91263E8790148910B77B9A283DA59D863424A5D5" \
+dotnet run --project CMCLauncher.Tests/Core/CMCLauncher.Core.Tests.csproj -c Release
+```
+
+它会验证四件事：指纹放行 → 全量下载且哈希一致 → 二次运行零下载 →
+**错误指纹被拒绝**（证明指纹是有效门禁而非摆设）。
+
+---
+
+## 六、构建
+
+```bash
+# 本机无 C++ 工具链，必须跳过原生种子地图库
+dotnet build CMCLauncher.WinUI/CMCLauncher.WinUI.csproj -c Release \
+  -p:Platform=x64 -p:SeedMapLibrary=
+dotnet build CMCLauncher.Avalonia/CMCLauncher.Avalonia.csproj -c Release \
+  -p:SeedMapLibrary=
+```
+
+代价：种子地图功能不可用；服务器版无需该功能。

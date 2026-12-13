@@ -4,7 +4,7 @@
   "logoFile": "cmc-logo.png",
   "iconFile": "cmc-logo.ico",
   "serverName": "星空长鸣",
-  "serverAddress": "",
+  "serverAddress": "zjs.rainplay.cn:21420",
   "presetServerOnFirstRun": true,
   "allowMicrosoftLogin": true,
   "allowOfflineLogin": true,
@@ -14,9 +14,18 @@
   ],
   "updateRepository": "qin111018/StarryChime-Launcher",
   "modpackUrl": "",
-  "defaultGameVersion": "",
-  "defaultMemoryMb": 4096,
+  "defaultGameVersion": "1.21.1",
+  "defaultMemoryMb": 6144,
   "defaultJvmArgs": "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200",
   "gameWindowTitle": "星空长鸣",
-  "homeNote": "欢迎来到星空长鸣，祝你在群星之间玩得开心。"
+  "homeNote": "欢迎来到星空长鸣，祝你在群星之间玩得开心。模组会在启动时自动对齐服务器。",
+  "modSync": {
+    "enabled": true,
+    "manifestUrl": "https://zjs.rainplay.cn:50505/modpack/sync-manifest.json",
+    "baseUrl": "https://zjs.rainplay.cn:50505/modpack/files",
+    "trustedCertSha256": "336AED7A61F881F626C2257E91263E8790148910B77B9A283DA59D863424A5D5",
+    "removeExtra": false,
+    "concurrency": 8,
+    "timeoutSeconds": 20
+  }
 }

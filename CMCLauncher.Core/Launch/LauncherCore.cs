@@ -1829,6 +1829,26 @@ public sealed partial class LauncherCore : IDisposable
                 Log?.Invoke("写入预置服务器失败：" + ex.Message);
             }
         }
+        // 服务器定制版：启动前同步客户端整合包文件（缺失或哈希不符的才下载），
+        // 玩家无需手动安装 mod。任何异常都不阻断启动。
+        // Server edition: sync client pack files before launch (only missing or
+        // mismatched ones are downloaded). Failures never block the launch.
+        if (ModSync.IsConfigured)
+        {
+            ModSync.AttachLog(Log);
+            try
+            {
+                await ModSync.Run(this, game, progress, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Log?.Invoke("模组同步异常（不影响启动）：" + ex.Message);
+            }
+        }
         using var nativeDirectory = new NativeDirectoryLease(game, message => Log?.Invoke(message));
         var natives = nativeDirectory.Path;
         var jarId = version.S(

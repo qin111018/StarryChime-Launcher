@@ -93,6 +93,10 @@ public sealed class ServerEditionConfig
     // Home note or announcement text.
     public string HomeNote { get; set; } = "";
 
+    // 模组自动同步：启动前把客户端整合包文件补齐到实例目录。
+    // Mod sync: fills the instance directory with client pack files before launch.
+    public ModSyncSettings ModSync { get; set; } = new();
+
     // 是否已应用任何可见的定制（用于在界面上决定是否隐藏上游署名入口）。
     // Whether any visible customization is applied (used to decide whether the
     // upstream branding surfaces should still be shown).
