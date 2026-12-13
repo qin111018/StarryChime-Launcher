@@ -88,8 +88,10 @@ public sealed record ModSyncReport(
 public static class ModSync
 {
     // 记录上次同步状态，便于诊断（不参与决策）。
-    // Records the last run for diagnostics; never used for decisions.
-    internal const string StateFileName = ".cmc-mod-sync.json";
+    // 公开给前端判断「该实例是否已经同步过」。
+    // Records the last run for diagnostics (never used for decisions). Public so
+    // front-ends can tell whether an instance was synced before.
+    public const string StateFileName = ".cmc-mod-sync.json";
 
     // 是否已配置到可执行的程度。
     // Whether the feature is configured enough to run.

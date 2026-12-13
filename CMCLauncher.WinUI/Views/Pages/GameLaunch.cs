@@ -61,6 +61,23 @@ public sealed partial class MainWindow
     {
         if (!AutoProvision.IsConfigured)
             return null;
+        // 已经装好且同步过：只把界面锁过去，不弹窗、不联网，避免每次启动闪一下。
+        // Already installed and synced: just lock the UI over, no window, no
+        // network — nothing to flash on every startup.
+        var already = AutoProvision.Find(store);
+        if (
+            already != null
+            && (
+                !ModSync.IsConfigured
+                || File.Exists(Store.SafePath(store.GameDirectory(already), ModSync.StateFileName))
+            )
+        )
+        {
+            await AutoProvision.LockTo(store, already);
+            SetSelectedInstance(already);
+            await store.Save();
+            return already;
+        }
         var progress = new Progress<(double Value, string Stage)>(update =>
         {
             if (activeWork is { } work)
