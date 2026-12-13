@@ -134,13 +134,16 @@ public sealed record LauncherRelease(
 // accelerated downloads via mirrors.
 public sealed class LauncherUpdates(HttpClient client)
 {
-    // 当前仓库（更新资产 URL 校验白名单）。
+    // 当前仓库（更新资产 URL 校验白名单）。服务器定制版可通过
+    // server-edition.json 的 updateRepository 指向自己的发布仓库。
     // The current repository (whitelist for update asset URL validation).
-    public const string Repository = "CMCLauncher-Dev/CMCLauncher";
+    // A server edition may point this at its own release repository through
+    // updateRepository in server-edition.json.
+    public static string Repository => ServerEdition.Current.UpdateRepository;
     // 旧仓库（兼容历史发布资产）。
     // The legacy repository (for compatibility with historical release assets).
     const string LegacyRepository = "com-in/CMCLauncher";
-    public const string ReleasesPage = "https://github.com/" + Repository + "/releases";
+    public static string ReleasesPage => "https://github.com/" + Repository + "/releases";
 
     // 当前程序集版本号（取 InformationalVersion 的 + 前部分）。
     // The current assembly version (the part before '+' in InformationalVersion).

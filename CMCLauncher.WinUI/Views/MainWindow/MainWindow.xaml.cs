@@ -497,11 +497,20 @@ public sealed partial class MainWindow : Window
 
         // --- Navigation, title, and icon ---
         BuildNavigation();
-        Title = "CMCLauncher";
+        // 服务器定制版：名称与图标由 server-edition.json 提供，缺失时回退内置资源。
+        // Server edition: name and icons come from server-edition.json, falling
+        // back to the bundled assets when unset.
+        Title = ServerEdition.Current.LauncherName;
         TitleIcon.Source = new BitmapImage(
-            new Uri(Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png"))
+            new Uri(
+                ServerEdition.LogoPath()
+                    ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png")
+            )
         );
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.ico"));
+        AppWindow.SetIcon(
+            ServerEdition.IconPath()
+                ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.ico")
+        );
 
         // --- Core service instantiation and wiring ---
         core = new LauncherCore(store);

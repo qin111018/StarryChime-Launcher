@@ -1,0 +1,22 @@
+{
+  "launcherName": "星空长鸣启动器",
+  "tagline": "星空长鸣 · 与群星同游",
+  "logoFile": "cmc-logo.png",
+  "iconFile": "cmc-logo.ico",
+  "serverName": "星空长鸣",
+  "serverAddress": "",
+  "presetServerOnFirstRun": true,
+  "allowMicrosoftLogin": true,
+  "allowOfflineLogin": true,
+  "allowExternalAuth": false,
+  "hiddenNavRoutes": [
+    "mod"
+  ],
+  "updateRepository": "qin111018/StarryChime-Launcher",
+  "modpackUrl": "",
+  "defaultGameVersion": "",
+  "defaultMemoryMb": 4096,
+  "defaultJvmArgs": "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200",
+  "gameWindowTitle": "星空长鸣",
+  "homeNote": "欢迎来到星空长鸣，祝你在群星之间玩得开心。"
+}

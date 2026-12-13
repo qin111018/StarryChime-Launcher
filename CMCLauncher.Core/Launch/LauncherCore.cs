@@ -1807,6 +1807,28 @@ public sealed partial class LauncherCore : IDisposable
         var game = store.GameDirectory(instance);
         var storage = GameRuntimeDirectory(instance);
         Directory.CreateDirectory(game);
+        // 服务器定制版：启动前把预置服务器补进该实例的 servers.dat，
+        // 玩家进入游戏即可在多人列表里看到自家服务器。失败不影响启动。
+        // Server edition: add the preset server to this instance's servers.dat so
+        // it shows up in the in-game multiplayer list. Failures never block launch.
+        if (ServerEdition.Current.HasPresetServer)
+        {
+            try
+            {
+                if (
+                    SavedServers.Ensure(
+                        game,
+                        ServerEdition.Current.ServerName,
+                        ServerEdition.Current.ServerAddress
+                    )
+                )
+                    Log?.Invoke("已写入预置服务器：" + ServerEdition.Current.ServerAddress);
+            }
+            catch (Exception ex)
+            {
+                Log?.Invoke("写入预置服务器失败：" + ex.Message);
+            }
+        }
         using var nativeDirectory = new NativeDirectoryLease(game, message => Log?.Invoke(message));
         var natives = nativeDirectory.Path;
         var jarId = version.S(

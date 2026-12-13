@@ -35,6 +35,13 @@
 <img width="2176" height="1352" alt="image" src="https://github.com/user-attachments/assets/b398e2d8-859d-4b17-b0ce-0b109cd44ac0" />
 在KDE下的预览
 </div>
+> **关于本仓库**
+>
+> 这是**星空长鸣服务器定制版**启动器，由 [CMCLauncher](https://github.com/CMCLauncher-Dev/CMCLauncher) 修改而来，
+> 主要差异：更名与换装、预置服务器写入、账号入口收敛、首次启动预设与自有更新通道。
+> 定制项集中在根目录 `server-edition.json`，改动明细见 [CHANGELOG.md](CHANGELOG.md)。
+> 依据 GNU AGPL-3.0，本仓库以相同许可证公开全部修改后的源码。
+
 一款跨平台的 Minecraft Java 版启动器，基于 C# 与 .NET 构建。Windows 10/11 使用 WinUI 3 原生界面，Windows 8.1、Linux 与 macOS 使用功能一致的 Avalonia 前端。
 
 本启动器内置了英文、简体中文、日文、俄文、法文、西班牙文与阿拉伯文的界面翻译，可在**设置 → 常规 → 语言**中自动或手动选择.

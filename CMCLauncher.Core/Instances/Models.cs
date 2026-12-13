@@ -346,6 +346,24 @@ public sealed class Store
         {
             Config.Settings.MinecraftDirectorySetupPending = true;
             Config.Settings.LauncherLanguage = InterfaceLanguageForSystem();
+            // 服务器定制版：首次启动即套用预置内存、JVM 参数与公告，
+            // 玩家装好就能玩，不必自己去翻设置页。
+            // Server edition: apply preset memory, JVM arguments, and the home note
+            // on first run so players can play without opening the settings pages.
+            var edition = ServerEdition.Current;
+            if (edition.DefaultMemoryMb > 0)
+            {
+                Config.Settings.MemoryMb = edition.DefaultMemoryMb;
+                // 预置内存优先于自动计算，否则会被再次覆盖。
+                // An explicit preset wins over automatic sizing.
+                Config.Settings.AutoMemory = false;
+            }
+            if (!string.IsNullOrWhiteSpace(edition.DefaultJvmArgs))
+                Config.Settings.CustomJvmArgs = edition.DefaultJvmArgs;
+            if (!string.IsNullOrWhiteSpace(edition.GameWindowTitle))
+                Config.Settings.GameWindowTitle = edition.GameWindowTitle;
+            if (!string.IsNullOrWhiteSpace(edition.HomeNote))
+                Config.Settings.HomeNote = edition.HomeNote;
         }
         var restored = Config.HiddenImportedInstances.Where(HasReadableImportedVersion).ToArray();
         foreach (var instance in restored)

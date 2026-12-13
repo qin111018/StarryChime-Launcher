@@ -9,7 +9,10 @@
     <Nullable>enable</Nullable>
     <AssemblyName>CMCLauncher.Avalonia</AssemblyName>
     <RootNamespace>CMCLauncher.Avalonia</RootNamespace>
-    <Version>1.0.5</Version>
+    <Product>星空长鸣启动器</Product>
+    <Title>星空长鸣启动器</Title>
+    <Version>0.1.0</Version>
+    <InformationalVersion>0.1.0-beta</InformationalVersion>
     <ApplicationIcon>../CMCLauncher.WinUI/assets/cmc-logo.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Tagged release jobs pass LauncherIsRelease=true; the About page reads this metadata and otherwise shows "In dev". -->
@@ -70,6 +73,14 @@
       Include="../CMCLauncher.WinUI/assets/about/*.png"
       Link="assets/about/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest"
+    />
+    <!-- 服务器定制版配置：与 WinUI 版共用同一份文件。
+         Server-edition configuration, shared with the WinUI front-end. -->
+    <Content
+      Include="../server-edition.json"
+      Link="server-edition.json"
+      CopyToOutputDirectory="PreserveNewest"
+      Condition="Exists('../server-edition.json')"
     />
   </ItemGroup>
   <Import Project="../native/seed-map/SeedMap.targets" />

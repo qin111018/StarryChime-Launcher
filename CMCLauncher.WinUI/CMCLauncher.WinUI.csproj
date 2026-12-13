@@ -18,10 +18,11 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <AssemblyName>CMCLauncher</AssemblyName>
-    <Product>CMCLauncher</Product>
-    <Title>CMCLauncher</Title>
+    <Product>星空长鸣启动器</Product>
+    <Title>星空长鸣启动器</Title>
     <RootNamespace>CMCLauncher.WinUI</RootNamespace>
-    <Version>1.0.5</Version>
+    <Version>0.1.0</Version>
+    <InformationalVersion>0.1.0-beta</InformationalVersion>
     <CurseForgeConfigurationFile
       Condition="'$(CurseForgeConfigurationFile)' == ''"
     >$(MSBuildProjectDirectory)/../.config/curseforge.local.json</CurseForgeConfigurationFile>
@@ -274,6 +275,14 @@
     <Content
       Include="assets/about/*.png"
       CopyToOutputDirectory="PreserveNewest"
+    />
+    <!-- 服务器定制版配置：随程序复制到输出目录，方便直接编辑换服。
+         Server-edition configuration, copied beside the executable for easy editing. -->
+    <Content
+      Include="../server-edition.json"
+      Link="server-edition.json"
+      CopyToOutputDirectory="PreserveNewest"
+      Condition="Exists('../server-edition.json')"
     />
   </ItemGroup>
   <Import Project="../native/seed-map/SeedMap.targets" />

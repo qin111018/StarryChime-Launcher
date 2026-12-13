@@ -67,10 +67,30 @@ public static class LauncherNavigation
         "developer-ui"
     );
 
+    // 服务器定制版的入口过滤：命中 server-edition.json 中 hiddenNavRoutes 的菜单项
+    // 会被移除，削空的分组连同组标题一起收起。
+    // Server-edition filtering: entries listed in hiddenNavRoutes are removed,
+    // and groups left without entries disappear entirely.
     public static IEnumerable<NavigationGroup> VisibleGroups(bool developerMode) =>
-        Groups.Select(group => developerMode && group.Key == "more"
-            ? group with { Entries = [.. group.Entries, DeveloperUi] }
-            : group);
+        Groups
+            // 开发者模式下把诊断入口挂到"更多"分组。
+            // Developer mode appends the diagnostics entry to "more".
+            .Select(group => developerMode && group.Key == "more"
+                ? group with { Entries = [.. group.Entries, DeveloperUi] }
+                : group)
+            // 按定制配置筛掉入口；WinUI 与 Avalonia 任一写法命中即隐藏。
+            // Drop entries named by the configuration, matching either route spelling.
+            .Select(group => group with
+            {
+                Entries = [.. group.Entries.Where(entry => !IsHidden(entry))],
+            })
+            .Where(group => group.Entries.Count > 0);
+
+    // 判断某个菜单项是否被定制配置隐藏。
+    // Whether a menu entry is hidden by the server-edition configuration.
+    static bool IsHidden(NavigationEntry entry) =>
+        ServerEdition.IsRouteHidden(entry.WinUIRoute)
+        || ServerEdition.IsRouteHidden(entry.AvaloniaRoute);
 
     // 导航分组：下载、设置、更多。
     // Navigation groups: Downloads, Settings, More.

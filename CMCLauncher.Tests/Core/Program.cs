@@ -51,6 +51,9 @@ try
             flag + " PCL ignores the actual client JAR exactly once without modifying the source");
     }
     OptionsBackupTests.Run(Path.Combine(root, "options-backups"));
+    // 服务器定制版：验证预置服务器写入 servers.dat 的行为。
+    // Server edition: verifies how the preset server is written into servers.dat.
+    PresetServerTests.Run(Path.Combine(root, "preset-servers"), Check);
     await ResourcePackDependencyTests.RunAsync(Path.Combine(root, "resource-pack-deps"), Check);
     OptiFineInstallationTests.Run(Check);
     await PluginTests.RunAsync(Path.Combine(root, "plugins"));

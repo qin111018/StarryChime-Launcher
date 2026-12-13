@@ -332,7 +332,10 @@ public sealed partial class MainWindow
     Control AboutPage()
     {
         var logo = new global::Avalonia.Media.Imaging.Bitmap(
-            Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png")
+            // 服务器定制版：优先使用 server-edition.json 指定的 LOGO。
+            // Server edition: prefer the logo named by server-edition.json.
+            ServerEdition.LogoPath()
+                ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png")
         );
         var image = new Image
         {
@@ -351,8 +354,13 @@ public sealed partial class MainWindow
             .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault();
         var details = Stack(
-            T("CMCLauncher", 24, true),
-            T("A fast, modern Minecraft launcher.", 13),
+            T(ServerEdition.Current.LauncherName, 24, true),
+            T(
+                string.IsNullOrWhiteSpace(ServerEdition.Current.Tagline)
+                    ? "A fast, modern Minecraft launcher."
+                    : ServerEdition.Current.Tagline,
+                13
+            ),
             T(
                 Ui("Version")
                     + "  "
@@ -369,8 +377,11 @@ public sealed partial class MainWindow
             ),
             T(Ui("License") + "  " + Ui("GNU AGPL v3"), 12),
             Row(
-                AboutLink("Project repository", "https://github.com/CMCLauncher-Dev/CMCLauncher"),
-                AboutLink("Report an issue", "https://github.com/CMCLauncher-Dev/CMCLauncher/issues/new/choose")
+                AboutLink("Project repository", "https://github.com/" + LauncherUpdates.Repository),
+                AboutLink(
+                    "Report an issue",
+                    "https://github.com/" + LauncherUpdates.Repository + "/issues/new/choose"
+                )
             )
         );
         details.Spacing = 8;

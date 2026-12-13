@@ -26,8 +26,13 @@ public sealed partial class MainWindow
         identity.Children.Add(
             new Image
             {
+                // 服务器定制版：优先使用 server-edition.json 指定的 LOGO。
+                // Server edition: prefer the logo named by server-edition.json.
                 Source = new BitmapImage(
-                    new Uri(Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png"))
+                    new Uri(
+                        ServerEdition.LogoPath()
+                            ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png")
+                    )
                 ),
                 Width = 72,
                 Height = 72,
@@ -35,8 +40,15 @@ public sealed partial class MainWindow
             }
         );
         var details = new StackPanel { Spacing = 8 };
-        details.Children.Add(Text("CMCLauncher", 24, true));
-        details.Children.Add(Text("A fast, modern Minecraft launcher.", 13));
+        details.Children.Add(Text(ServerEdition.Current.LauncherName, 24, true));
+        details.Children.Add(
+            Text(
+                string.IsNullOrWhiteSpace(ServerEdition.Current.Tagline)
+                    ? "A fast, modern Minecraft launcher."
+                    : ServerEdition.Current.Tagline,
+                13
+            )
+        );
         var version = LauncherBuildInfo.IsRelease
             ? LauncherUpdates.CurrentVersion
             : Ui("In dev");
@@ -57,7 +69,10 @@ public sealed partial class MainWindow
         var github = new HyperlinkButton
         {
             Content = Ui("Project repository"),
-            NavigateUri = new Uri("https://github.com/CMCLauncher-Dev/CMCLauncher"),
+            // 服务器定制版：链接跟随 updateRepository，避免把玩家引向上游仓库。
+            // Server edition: links follow updateRepository so players are not
+            // sent to the upstream repository.
+            NavigateUri = new Uri("https://github.com/" + LauncherUpdates.Repository),
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -69,7 +84,7 @@ public sealed partial class MainWindow
             {
                 Content = Ui("Report an issue"),
                 NavigateUri = new Uri(
-                    "https://github.com/CMCLauncher-Dev/CMCLauncher/issues/new/choose"
+                    "https://github.com/" + LauncherUpdates.Repository + "/issues/new/choose"
                 ),
                 Padding = new Thickness(0),
                 FontSize = 12,

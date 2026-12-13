@@ -1506,8 +1506,11 @@ public sealed partial class MainWindow
                 throw;
             }
         }, true);
-        add.Children.Add(Card(Stack(T("Microsoft", 16, true),
-            T("使用拥有 Minecraft 的 Microsoft 账号登录。", 12), microsoft, loginStatus, codeActions)));
+        // 服务器定制版：关闭的登录方式不再出现在"添加账号"区域。
+        // Server edition: sign-in methods disabled by configuration are not offered.
+        if (ServerEdition.Current.AllowMicrosoftLogin)
+            add.Children.Add(Card(Stack(T("Microsoft", 16, true),
+                T("使用拥有 Minecraft 的 Microsoft 账号登录。", 12), microsoft, loginStatus, codeActions)));
 
         var offline = Stack(T("离线身份", 16, true));
         if (MicrosoftAuth.CanUseOffline(accounts))
@@ -1565,7 +1568,17 @@ public sealed partial class MainWindow
         );
         fields.IsEnabled = unlocked;
         external.Children.Add(fields);
-        add.Children.Add(AccountColumns(Card(external), Card(offline), 620));
+        // 服务器定制版：外置登录与离线身份按配置取舍，只剩一张卡时独占整行。
+        // Server edition: external and offline sign-in follow the configuration;
+        // a single remaining card takes the whole row.
+        var allowExternal = ServerEdition.Current.AllowExternalAuth;
+        var allowOffline = ServerEdition.Current.AllowOfflineLogin;
+        if (allowExternal && allowOffline)
+            add.Children.Add(AccountColumns(Card(external), Card(offline), 620));
+        else if (allowExternal)
+            add.Children.Add(Card(external));
+        else if (allowOffline)
+            add.Children.Add(Card(offline));
         return Stack(saved, add);
     }
 

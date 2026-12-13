@@ -150,7 +150,9 @@ public sealed partial class MainWindow : Window
         );
         ConfigureScrollBars();
         ConfigureControlAppearance();
-        Title = "CMCLauncher";
+        // 服务器定制版：窗口标题取自 server-edition.json，未配置时为上游名称。
+        // Server edition: the window title comes from server-edition.json.
+        Title = ServerEdition.Current.LauncherName;
         if (OperatingSystem.IsLinux())
         {
             using var icon = global::Avalonia.Platform.AssetLoader.Open(LinuxLauncherIconUri);

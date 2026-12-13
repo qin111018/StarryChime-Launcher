@@ -44,7 +44,10 @@ public sealed partial class MainWindow
         var microsoft = new StackPanel { Spacing = 10 };
         microsoft.Children.Add(Text("Microsoft", 16, true));
         microsoft.Children.Add(Text("使用拥有 Minecraft 的 Microsoft 账号登录。", 12));
-        addAccount.Children.Add(Card(microsoft));
+        // 服务器定制版：关闭的登录方式不再出现在"添加账号"区域。
+        // Server edition: sign-in methods disabled by configuration are not offered.
+        if (ServerEdition.Current.AllowMicrosoftLogin)
+            addAccount.Children.Add(Card(microsoft));
         PageBody.Children.Add(addAccount);
         var codePanel = new StackPanel { Spacing = 8 };
         var loginStatus = Text("", 12);
@@ -164,21 +167,38 @@ public sealed partial class MainWindow
             )
         );
         microsoft.Children.Add(codePanel);
+        // 服务器定制版：外置登录与离线身份按配置取舍，整行只留一张卡时占满宽度。
+        // Server edition: external and offline sign-in follow the configuration;
+        // a single remaining card takes the full row.
+        var allowExternal = ServerEdition.Current.AllowExternalAuth;
+        var allowOffline = ServerEdition.Current.AllowOfflineLogin;
         var otherAccounts = new Grid { ColumnSpacing = 14 };
-        otherAccounts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        otherAccounts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        addAccount.Children.Add(otherAccounts);
+        var otherColumns = (allowExternal ? 1 : 0) + (allowOffline ? 1 : 0);
+        for (var column = 0; column < otherColumns; column++)
+            otherAccounts.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }
+            );
+        if (otherColumns > 0)
+            addAccount.Children.Add(otherAccounts);
         var external = new StackPanel { Spacing = 12 };
         var externalCard = Card(external);
         externalCard.VerticalAlignment = VerticalAlignment.Top;
-        otherAccounts.Children.Add(externalCard);
-        ExternalAccountForm(external);
+        if (allowExternal)
+        {
+            otherAccounts.Children.Add(externalCard);
+            ExternalAccountForm(external);
+        }
         var offline = new StackPanel { Spacing = 10 };
         offline.Children.Add(Text("离线身份", 16, true));
         var offlineCard = Card(offline);
         offlineCard.VerticalAlignment = VerticalAlignment.Top;
-        Grid.SetColumn(offlineCard, 1);
-        otherAccounts.Children.Add(offlineCard);
+        if (allowOffline)
+        {
+            // 外置登录被关闭时离线身份排到第一列。
+            // Without external sign-in the offline card takes the first column.
+            Grid.SetColumn(offlineCard, allowExternal ? 1 : 0);
+            otherAccounts.Children.Add(offlineCard);
+        }
         // 国内机器可直接创建离线身份；其他地区需先验证一个正版 Microsoft 账号。
         if (MicrosoftAuth.CanUseOffline(store.Config.Accounts))
         {
