@@ -98,7 +98,9 @@ public static class AutoProvision
                 && !File.Exists(Store.SafePath(game, ModSync.StateFileName))
             )
             {
-                progress?.Report((13, "同步整合包文件"));
+                // 起点与 ModSync 的校验段起点一致，进度条不会先跳到 13% 再回落。
+                // Matches ModSync's verify start so the bar never jumps back.
+                progress?.Report((8, "同步整合包文件"));
                 ModSync.AttachLog(log);
                 await ModSync.Run(core, game, progress, ct);
             }
@@ -153,7 +155,9 @@ public static class AutoProvision
 
         if (ModSync.IsConfigured)
         {
-            progress?.Report((13, "同步整合包文件"));
+            // 同上：交给 ModSync 接管进度，不从 13% 起跳。
+            // Same as above: hand the bar to ModSync without a jump to 13%.
+            progress?.Report((8, "同步整合包文件"));
             ModSync.AttachLog(log);
             await ModSync.Run(core, store.GameDirectory(instance), progress, ct);
         }

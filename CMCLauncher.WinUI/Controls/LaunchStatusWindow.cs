@@ -61,6 +61,7 @@ public sealed class LaunchStatusWindow : Window
     readonly Action? cancelAction;
     bool closed;
     bool pinned;
+    double shown;
     long lastBytes;
     DateTime lastSample = DateTime.UtcNow;
     double speed;
@@ -207,7 +208,10 @@ public sealed class LaunchStatusWindow : Window
         {
             presenter.IsResizable = false;
             presenter.IsMaximizable = false;
-            presenter.IsMinimizable = false;
+            // 允许最小化：下载可能要跑很久，玩家有权把它收进任务栏。
+            // Minimizing is allowed: a long download should be able to get out of
+            // the way without being closed.
+            presenter.IsMinimizable = true;
         }
         // 贴屏幕下方居中，像一条不挡视野的下载进度条。
         // Sits centred near the bottom of the work area, out of the way.
@@ -254,7 +258,10 @@ public sealed class LaunchStatusWindow : Window
     }
 
     // 更新进度与阶段文字；可从任意线程调用。
-    // Updates progress and stage text; safe from any thread.
+    // 进度条只进不退：启动流程里「装游戏 → 装加载器 → 同步整合包」各段起点
+    // 不同，直接写值会让条子往回跳。
+    // Updates progress and stage text; safe from any thread. The bar only moves
+    // forward, because the launch pipeline's stages start at different offsets.
     public void SetProgress(double value, string stage)
     {
         if (closed)
@@ -262,8 +269,9 @@ public sealed class LaunchStatusWindow : Window
         void Apply()
         {
             var clamped = Math.Clamp(value, 0, 100);
-            progressBar.Value = clamped;
-            percentText.Text = $"{(int)Math.Round(clamped)}%";
+            shown = Math.Max(shown, clamped);
+            progressBar.Value = shown;
+            percentText.Text = $"{(int)Math.Round(shown)}%";
             if (!string.IsNullOrWhiteSpace(stage))
                 stageText.Text = stage;
         }

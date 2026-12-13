@@ -156,8 +156,22 @@ python _tools/probe-mirror.py    # 全量巡检，应输出 bad=0
 ```
 
 - 置顶由 Win32 `SetWindowPos(HWND_TOPMOST)` 实现（WinUI 3 无托管 API）。
-- 游戏窗口出现、安装完成或失败时自动关闭；取消按钮会中断当前任务。
+- 游戏窗口出现、安装完成或失败时自动关闭；取消按钮会中断当前任务；窗口可**最小化**收进任务栏。
+- 进度条只进不退：游戏本体安装 → 加载器 → 整合包同步各段起点不同，卡片内部做了单调钳制，
+  阶段切换不会回跳。
+- 同步整合包时按「已处理文件数」推进（校验段 8%→20%、下载段 20%→96%），
+  每 8 个文件上报一次 —— 早期版本把这段挤在 11%→14%，玩家看到的就是「进度条不动」。
 - 排查玩家「卡在下载」时，让他报这个窗上的数字即可定位到具体阶段。
+
+### 首次启动引导
+
+配置在 `server-edition.json` 的 `firstRunGuide` 段。玩家第一次打开（还没有任何账号）时弹一张卡：
+
+- 取一个进服昵称（3–16 位字母、数字或下划线），立刻建离线身份并选中，之后点「启动游戏」直接进服；
+- 昵称不合规时主按钮保持禁用，提交不出坏名字；
+- `offlineOnly: true`（默认）会跳过上游「大陆环境 / 已有正版账号」的离线门槛 —— 目标服本身是离线验证；
+- 关掉 `enabled` 就退回上游行为，玩家自己去账号页加号；
+- 调试：`set CMC_FORCE_FIRST_RUN=1` 后启动，可在已有账号的机器上复现这张卡。
 
 ---
 
@@ -189,3 +203,13 @@ dotnet build CMCLauncher.Avalonia/CMCLauncher.Avalonia.csproj -c Release \
 ```
 
 代价：种子地图功能不可用；服务器版无需该功能。
+
+### 打成安装包（发给玩家）
+
+```bash
+python -B scripts/build-installer.py            # 全流程：发布 → 打载荷 → 打安装器
+python -B scripts/build-installer.py --skip-publish   # 只重打安装器
+```
+
+产物：`星空长鸣启动器-安装包.exe`（约 127 MB，单文件自包含，Windows 双击即装）。
+详见 `docs/INSTALLER.md`，含静默安装参数（`--silent --dir=... --desktop --launch`）。

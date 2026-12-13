@@ -6,7 +6,7 @@
   "serverName": "星空长鸣",
   "serverAddress": "zjs.rainplay.cn:21420",
   "presetServerOnFirstRun": true,
-  "allowMicrosoftLogin": true,
+  "allowMicrosoftLogin": false,
   "allowOfflineLogin": true,
   "allowExternalAuth": false,
   "hiddenNavRoutes": [
@@ -35,5 +35,14 @@
     "loader": "neoforge",
     "loaderVersion": "21.1.268",
     "instanceName": "星空长鸣"
+  },
+  "firstRunGuide": {
+    "enabled": true,
+    "title": "欢迎来到星空长鸣",
+    "message": "先给自己取个进服用的昵称吧（3–16 位字母、数字或下划线）。服务器使用离线验证，不需要正版账号。取好名字后启动器会自动装好整合包并对齐模组，稍等片刻就能进服。",
+    "primaryText": "开始准备",
+    "skipText": "稍后再说",
+    "defaultName": "",
+    "offlineOnly": true
   }
 }

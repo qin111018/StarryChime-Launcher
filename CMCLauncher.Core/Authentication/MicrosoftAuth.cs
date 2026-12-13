@@ -379,7 +379,13 @@ public sealed class MicrosoftAuth(LauncherCore core)
     /// <param name="accounts">现有账号列表。/ Existing accounts list.</param>
     /// <returns>是否可以使用离线身份。/ Whether offline identity can be used.</returns>
     public static bool CanUseOffline(IEnumerable<Account> accounts) =>
-        IsMainlandMachine || accounts.Any(IsVerifiedMinecraftPlayer);
+        // 服务器定制版：配置成「只看离线身份」时直接放行 —— 目标服本身是离线验证，
+        // 让玩家先过正版门槛没有意义。
+        // Server edition: offline-only mode skips the gate, since the target
+        // server itself runs offline authentication.
+        ServerEdition.Current.FirstRunGuide.OfflineOnly
+        || IsMainlandMachine
+        || accounts.Any(IsVerifiedMinecraftPlayer);
 
     /// <summary>
     /// 外部（Yggdrasil）账号可用性：与离线身份相同的门槛。

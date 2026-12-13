@@ -104,6 +104,27 @@ public static class ModSync
         }
     }
 
+    // 同步阶段在总进度条上占的区间。整合包同步动辄几千个文件，如果只给它
+    // 11%→14% 这一小段，玩家看到的就是「进度条卡住不动」。
+    // Span this stage occupies on the overall bar. A pack sync moves thousands of
+    // files; squeezing it into 11→14% is exactly what makes the bar look frozen.
+    const double VerifyStart = 8;
+    const double VerifyEnd = 20;
+    const double DownloadStart = 20;
+    const double DownloadEnd = 96;
+
+    // 下载段进度：done/total 个文件对应总进度条上的百分比。
+    // 抽成纯函数是为了能被测试钉住 —— 「进度条不动」正是这里算错导致的。
+    // Download-stage percentage for done/total files. Kept as a pure function so
+    // tests can pin it: a wrong formula here is exactly what freezes the bar.
+    public static double SyncPercent(int done, int total)
+    {
+        if (total <= 0)
+            return DownloadStart;
+        var ratio = Math.Clamp((double)done / total, 0, 1);
+        return DownloadStart + (DownloadEnd - DownloadStart) * ratio;
+    }
+
     // 执行一次同步。game 为实例的游戏根目录。异常一律内部消化。
     // Runs one sync against the instance game directory. All exceptions are
     // handled internally.
@@ -121,7 +142,7 @@ public static class ModSync
 
         try
         {
-            progress?.Report((11, "读取模组清单"));
+            progress?.Report((VerifyStart, "读取模组清单"));
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(settings.TimeoutSeconds, 5, 120)));
             var manifest = await FetchManifest(core, settings.ManifestUrl, timeout.Token);
@@ -155,7 +176,12 @@ public static class ModSync
 
                 checkedCount++;
                 if ((checkedCount & 31) == 0)
-                    progress?.Report((11, $"校验本地文件 {checkedCount}/{total}"));
+                    progress?.Report(
+                        (
+                            VerifyStart + (VerifyEnd - VerifyStart) * checkedCount / Math.Max(1, total),
+                            $"校验本地文件 {checkedCount}/{total}"
+                        )
+                    );
 
                 var target = Store.SafePath(game, relative);
                 if (File.Exists(target))
@@ -202,7 +228,7 @@ public static class ModSync
 
             if (pending.Count == 0)
             {
-                progress?.Report((14, "模组已是最新"));
+                progress?.Report((DownloadEnd, "模组已是最新"));
                 await WriteState(game, manifest, skipped, 0, extra.Count, ct);
                 return new ModSyncReport(total, 0, skipped, 0, extra.Count, null);
             }
@@ -251,8 +277,11 @@ public static class ModSync
                         var n = Interlocked.Increment(ref done);
                         if ((n & 7) == 0 || n == pending.Count)
                         {
-                            var pct = 11 + 3.0 * n / Math.Max(1, pending.Count);
-                            progress?.Report((pct, $"同步模组 {n}/{pending.Count}"));
+                            // 进度按「已处理文件数」推进，并且每处理完一个就报一次
+                            // （每 8 个节流一次减少 UI 压力），条子才会真的在动。
+                            // Progress tracks processed files and is reported per file
+                            // (throttled to every 8th) so the bar visibly advances.
+                            progress?.Report((SyncPercent(n, pending.Count), $"同步模组 {n}/{pending.Count}"));
                         }
                     }
                 }
@@ -264,6 +293,7 @@ public static class ModSync
             LogRaw(
                 $"模组同步完成：下载 {pending.Count - failed.Count}，跳过 {skipped}，失败 {failed.Count}"
             );
+            progress?.Report((100, "模组同步完成"));
             return new ModSyncReport(total, pending.Count - failed.Count, skipped, failed.Count, extra.Count, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

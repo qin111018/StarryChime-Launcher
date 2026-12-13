@@ -2274,7 +2274,10 @@ public sealed partial class MainWindow
             ApplyTheme();
             var sidebarSeparator = (SolidColorBrush)Sidebar.BorderBrush;
             Check(
-                TitleLabel.Text == "CMCLauncher",
+                // 服务器定制版会换掉标题栏品牌名，断言跟随配置而不是写死上游名。
+                // The server edition renames the title bar, so the assertion follows
+                // the configuration instead of the upstream name.
+                TitleLabel.Text == ServerEdition.Current.LauncherName,
                 "custom title bar removes the brand-name space"
             );
             Check(

@@ -907,8 +907,15 @@ public sealed partial class MainWindow
         PageBody.Children.Clear();
         taskButtons.Clear();
         themeCards.Clear();
+        // 兜底顺序：上次选中的 → 第一个可见实例 → 列表里的任意实例。
+        // 中间那一步很重要：定制版会把非整合包实例藏起来，不能让「1.19.2」这种
+        // 被隐藏的旧实例顶到首页当当前版本。
+        // Fallback order: last selected → first visible → anything. The middle
+        // step matters here: the server edition hides non-pack instances, and a
+        // hidden legacy instance must not surface as the current version.
         selected ??=
             store.Config.Instances.FirstOrDefault(i => i.Id == store.Config.SelectedInstanceId)
+            ?? store.Config.Instances.FirstOrDefault(i => !i.HiddenFromInstanceList)
             ?? store.Config.Instances.FirstOrDefault();
         if (selected != null && store.Config.SelectedInstanceId != selected.Id)
         {

@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 星空长鸣启动器 安装程序：一个自包含的单文件 WinForms 小向导，
+       把启动器载荷解包到用户目录、建快捷方式、登记卸载项。
+       Starry Chime launcher setup: a self-contained single-file WinForms
+       wizard that unpacks the launcher payload, creates shortcuts, and
+       registers an uninstall entry. No external toolchain required. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <AssemblyName>星空长鸣启动器-安装包</AssemblyName>
+    <RootNamespace>StarryChimeSetup</RootNamespace>
+    <ApplicationIcon>assets\cmc-logo.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>星空长鸣启动器</Product>
+    <Company>星空长鸣</Company>
+    <FileVersion>0.1.0.0</FileVersion>
+    <InformationalVersion>0.1.0-beta</InformationalVersion>
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- 载荷压缩包：默认用仓库根的 .artifacts/payload.zip（由 build 脚本生成），
+         也可以在命令行用 -p:PayloadZip=<路径> 指定。 -->
+    <!-- Payload archive: defaults to <repo>/.artifacts/payload.zip produced by the
+         build script; override with -p:PayloadZip=<path>. -->
+    <PayloadZip Condition="'$(PayloadZip)' == ''">$(MSBuildProjectDirectory)\..\..\.artifacts\payload.zip</PayloadZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 启动器本体（发布产物压缩包），作为资源直接塞进安装器。 -->
+    <!-- The launcher payload archive, embedded straight into the setup exe. -->
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" />
+    <None Include="assets\cmc-logo.ico" />
+  </ItemGroup>
+
+</Project>

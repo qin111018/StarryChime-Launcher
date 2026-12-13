@@ -441,6 +441,11 @@ public sealed partial class MainWindow : Window
                 _ = ReceiveLauncherLinksAsync(windowActivation);
             }
             // One-time startup checks (only when not in verification mode).
+            // 一行诊断：为什么这一轮跑/不跑启动检查，排查「有时候不自动装包」用。
+            // One diagnostic line: why the startup checks run or are skipped.
+            AddLog(
+                $"启动检查：checked={startupUpdateChecked} verifying={Verifying} args={args.Length} activation={hasLauncherActivation}"
+            );
             if (!startupUpdateChecked && !Verifying && (args.Length == 0 || hasLauncherActivation))
             {
                 startupUpdateChecked = true;
@@ -487,8 +492,10 @@ public sealed partial class MainWindow : Window
                 // Server edition: prepare the pack environment at startup — first
                 // run builds it, later runs just lock the UI onto it. Failures are
                 // logged, never shown as a dialog.
-                if (AutoProvision.OnStartup)
-                    _ = AutoInstallOnStartup();
+                // 引导卡与装包都排在首屏导航之后，玩家先看到界面再被问名字。
+                // Both the guide and provisioning are deferred until the first page
+                // is on screen, so the player sees the launcher before being asked.
+                guideAndProvisionPending = true;
                 // Check for launcher updates in the background.
                 if (store.Config.Settings.CheckLauncherUpdates)
                     _ = CheckLauncherUpdate(true);
@@ -499,6 +506,11 @@ public sealed partial class MainWindow : Window
                 pendingPageBody = null;
                 NavigatePage(initial);
             }
+            if (guideAndProvisionPending)
+            {
+                guideAndProvisionPending = false;
+                _ = StartupGuideAndProvision();
+            }
             launcherLinkStartupReady.TrySetResult();
         };
 
@@ -508,6 +520,12 @@ public sealed partial class MainWindow : Window
         // Server edition: name and icons come from server-edition.json, falling
         // back to the bundled assets when unset.
         Title = ServerEdition.Current.LauncherName;
+        // 自绘标题栏上的品牌名是 XAML 里的静态文本，必须跟着配置一起换，
+        // 否则窗口标题是新的、左上角还挂着上游名字。
+        // The brand text on the custom title bar is static XAML and has to follow
+        // the configuration, otherwise the caption is renamed but the corner label
+        // still says the upstream name.
+        TitleLabel.Text = ServerEdition.Current.LauncherName;
         TitleIcon.Source = new BitmapImage(
             new Uri(
                 ServerEdition.LogoPath()

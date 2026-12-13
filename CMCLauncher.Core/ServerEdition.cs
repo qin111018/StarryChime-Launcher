@@ -57,6 +57,34 @@ public sealed class AutoInstallSettings
     public string InstanceName { get; set; } = "";
 }
 
+// 首次启动引导卡的文案与行为。
+// Wording and behavior of the first-run guide card.
+public sealed class FirstRunGuideSettings
+{
+    public const string DefaultMessage =
+        "输入你进服要用的游戏昵称（3–16 位字母、数字或下划线）。"
+        + "服务器使用离线验证，不需要正版账号。"
+        + "启动器会自动装好整合包并对齐模组，之后点「启动游戏」就能直接进服。";
+
+    // 总开关：关闭后不弹引导卡，玩家自己去账号页加号。
+    // Master switch; off means no guide card — the player adds an account manually.
+    public bool Enabled { get; set; } = true;
+
+    public string Title { get; set; } = "欢迎加入服务器";
+    public string Message { get; set; } = DefaultMessage;
+    public string PrimaryText { get; set; } = "开始准备";
+    public string SkipText { get; set; } = "稍后再说";
+
+    // 昵称输入框的预填名，留空则不预填。
+    // Pre-filled player name; empty leaves the box blank.
+    public string DefaultName { get; set; } = "";
+
+    // 只看离线身份：跳过上游「大陆环境/正版账号」门槛，进服只走离线验证。
+    // Offline-only mode: bypasses the upstream mainland/verified-account gate
+    // so an offline identity is always usable.
+    public bool OfflineOnly { get; set; } = true;
+}
+
 // 服务器定制版的全部可调参数。缺省值即上游 CMCLauncher 的行为。
 // Every tunable of the server edition. Defaults reproduce upstream behavior.
 public sealed class ServerEditionConfig
@@ -134,6 +162,12 @@ public sealed class ServerEditionConfig
     // 整合包自动安装：没有匹配实例时自动建号装好。
     // Auto pack install: build a ready-to-launch instance when none matches.
     public AutoInstallSettings AutoInstall { get; set; } = new();
+
+    // 首次启动引导：没有账号时弹一张卡，让玩家先取个名字（离线身份），
+    // 顺便说明「整合包会自动装好」。
+    // First-run guide: shown while no account exists, so the player picks a
+    // name (offline identity) and learns that the pack installs itself.
+    public FirstRunGuideSettings FirstRunGuide { get; set; } = new();
 
     // 是否已应用任何可见的定制（用于在界面上决定是否隐藏上游署名入口）。
     // Whether any visible customization is applied (used to decide whether the
@@ -215,6 +249,22 @@ public static class ServerEdition
                 : loaded.AutoInstall.Loader.Trim().ToLowerInvariant();
             loaded.AutoInstall.LoaderVersion = loaded.AutoInstall.LoaderVersion?.Trim() ?? "";
             loaded.AutoInstall.InstanceName = loaded.AutoInstall.InstanceName?.Trim() ?? "";
+            // 引导文案留空时用内置的一套，避免弹出一张没字的空卡。
+            // Empty guide wording falls back to the built-in copy.
+            loaded.FirstRunGuide ??= new();
+            loaded.FirstRunGuide.Title = string.IsNullOrWhiteSpace(loaded.FirstRunGuide.Title)
+                ? "欢迎加入服务器"
+                : loaded.FirstRunGuide.Title.Trim();
+            loaded.FirstRunGuide.Message = string.IsNullOrWhiteSpace(loaded.FirstRunGuide.Message)
+                ? FirstRunGuideSettings.DefaultMessage
+                : loaded.FirstRunGuide.Message.Trim();
+            loaded.FirstRunGuide.PrimaryText = string.IsNullOrWhiteSpace(loaded.FirstRunGuide.PrimaryText)
+                ? "开始准备"
+                : loaded.FirstRunGuide.PrimaryText.Trim();
+            loaded.FirstRunGuide.SkipText = string.IsNullOrWhiteSpace(loaded.FirstRunGuide.SkipText)
+                ? "稍后再说"
+                : loaded.FirstRunGuide.SkipText.Trim();
+            loaded.FirstRunGuide.DefaultName = loaded.FirstRunGuide.DefaultName?.Trim() ?? "";
             return loaded;
         }
         catch
