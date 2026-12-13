@@ -482,6 +482,12 @@ public sealed partial class MainWindow : Window
                 if (store.Config.Settings.MinecraftDirectorySetupPending)
                     await SetupMinecraftDirectory();
                 await ShowStartupOptionsRecoveries();
+                // 服务器定制版：还没装整合包的话，启动时就自动把环境准备好，
+                // 玩家登录后直接点启动即可。失败只记日志，不弹窗打扰。
+                // Server edition: provision the pack at startup when it is not
+                // installed yet, so signing in is all the player has to do.
+                if (AutoProvision.OnStartup && AutoProvision.Find(store) == null)
+                    _ = AutoInstallOnStartup();
                 // Check for launcher updates in the background.
                 if (store.Config.Settings.CheckLauncherUpdates)
                     _ = CheckLauncherUpdate(true);

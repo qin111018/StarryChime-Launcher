@@ -109,7 +109,42 @@ python _tools/probe-mirror.py    # 全量巡检，应输出 bad=0
 
 ---
 
-## 五、自动化验证
+## 五、自动安装整合包（新玩家零操作）
+
+配置在 `server-edition.json` 的 `autoInstall` 段：
+
+```json
+"autoInstall": {
+  "enabled": true,
+  "onStartup": true,
+  "gameVersion": "1.21.1",
+  "loader": "neoforge",
+  "loaderVersion": "21.1.268",
+  "instanceName": "星空长鸣"
+}
+```
+
+| 字段 | 作用 |
+|---|---|
+| `enabled` | 总开关，关掉即回到上游行为（玩家自己建实例） |
+| `onStartup` | 启动器一打开就自动准备；`false` 则改为点首页按钮时才装 |
+| `gameVersion` | 目标版本，同时是「匹配已有实例」的依据 |
+| `loader` | `neoforge` / `forge` / `fabric` / `vanilla` / `optifine` |
+| `loaderVersion` | **建议钉死与服务端同一构建**（服端 `21.1.268`），留空则取最新，会有漂移风险 |
+| `instanceName` | 新建实例的显示名，留空用启动器名；重名会自动加后缀 |
+
+行为约定：
+
+1. **只认「版本 + 加载器」**：已有 `1.21.1 + NeoForge` 实例就直接复用，绝不覆盖玩家存档。
+2. 没有匹配实例时：新建实例 → 装 NeoForge（含 Java 自动匹配）→ 下游戏文件 → 拉一次模组同步。
+3. 安装失败由 `InstallNewGame` 回滚目录，配置里不留半成品；启动时自动安装失败只写日志 + 状态栏提示。
+4. 装好之后每次启动仍会在 `Launch` 前跑一次增量同步，等价于「自动更新整合包」。
+5. 换服端整合包版本（例如升到 1.21.4）时，改 `gameVersion` / `loaderVersion` 即可 ——
+   旧实例因版本不匹配会被无视，启动器会另建一个新实例，玩家存档原样保留。
+
+---
+
+## 六、自动化验证
 
 真实网络验证默认跳过（CI 无外网），手工执行：
 
@@ -126,7 +161,7 @@ dotnet run --project CMCLauncher.Tests/Core/CMCLauncher.Core.Tests.csproj -c Rel
 
 ---
 
-## 六、构建
+## 七、构建
 
 ```bash
 # 本机无 C++ 工具链，必须跳过原生种子地图库

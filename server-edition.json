@@ -27,5 +27,13 @@
     "removeExtra": false,
     "concurrency": 8,
     "timeoutSeconds": 20
+  },
+  "autoInstall": {
+    "enabled": true,
+    "onStartup": true,
+    "gameVersion": "1.21.1",
+    "loader": "neoforge",
+    "loaderVersion": "21.1.268",
+    "instanceName": "星空长鸣"
   }
 }

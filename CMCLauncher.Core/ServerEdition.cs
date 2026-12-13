@@ -23,6 +23,40 @@ using System.Text.Json;
 
 namespace CMCLauncher;
 
+// 整合包自动安装的可调参数。玩家机器上没有现成实例时，启动器自己把
+// Minecraft + 加载器装好，再由 ModSync 把整合包文件补齐。
+// Tunables for the automatic pack install. When the player has no matching
+// instance, the launcher installs Minecraft + the loader itself and lets
+// ModSync fill in the pack files.
+public sealed class AutoInstallSettings
+{
+    // 总开关。关闭后启动器不会自动建实例。
+    // Master switch; when off no instance is created automatically.
+    public bool Enabled { get; set; }
+
+    // 是否在启动器启动时（而非玩家点击时）就自动准备环境。
+    // Whether to prepare the environment at launcher startup instead of on click.
+    public bool OnStartup { get; set; } = true;
+
+    // 目标 Minecraft 版本，如 "1.21.1"。
+    // Target Minecraft version, e.g. "1.21.1".
+    public string GameVersion { get; set; } = "";
+
+    // 加载器类型：vanilla / fabric / forge / neoforge / optifine。
+    // Loader type.
+    public string Loader { get; set; } = "neoforge";
+
+    // 加载器构建版本；留空则自动取该版本可用的最新构建。
+    // 服务端用哪个构建，这里最好写死同一个，避免版本漂移。
+    // Loader build; empty picks the newest build available for that version.
+    // Pinning the same build the server runs avoids drift.
+    public string LoaderVersion { get; set; } = "";
+
+    // 自动创建的实例名，留空则用启动器名。
+    // Name of the auto-created instance; empty uses the launcher name.
+    public string InstanceName { get; set; } = "";
+}
+
 // 服务器定制版的全部可调参数。缺省值即上游 CMCLauncher 的行为。
 // Every tunable of the server edition. Defaults reproduce upstream behavior.
 public sealed class ServerEditionConfig
@@ -97,6 +131,10 @@ public sealed class ServerEditionConfig
     // Mod sync: fills the instance directory with client pack files before launch.
     public ModSyncSettings ModSync { get; set; } = new();
 
+    // 整合包自动安装：没有匹配实例时自动建号装好。
+    // Auto pack install: build a ready-to-launch instance when none matches.
+    public AutoInstallSettings AutoInstall { get; set; } = new();
+
     // 是否已应用任何可见的定制（用于在界面上决定是否隐藏上游署名入口）。
     // Whether any visible customization is applied (used to decide whether the
     // upstream branding surfaces should still be shown).
@@ -167,6 +205,16 @@ public static class ServerEdition
             loaded.ServerAddress = loaded.ServerAddress?.Trim() ?? "";
             loaded.ServerName =
                 string.IsNullOrWhiteSpace(loaded.ServerName) ? loaded.LauncherName : loaded.ServerName.Trim();
+            // 自动安装段同样做一次兜底规范化：缺字段时保持关闭而不是猜一个版本。
+            // The auto-install block is normalized too: missing fields keep it off
+            // rather than guessing a game version.
+            loaded.AutoInstall ??= new();
+            loaded.AutoInstall.GameVersion = loaded.AutoInstall.GameVersion?.Trim() ?? "";
+            loaded.AutoInstall.Loader = string.IsNullOrWhiteSpace(loaded.AutoInstall.Loader)
+                ? "neoforge"
+                : loaded.AutoInstall.Loader.Trim().ToLowerInvariant();
+            loaded.AutoInstall.LoaderVersion = loaded.AutoInstall.LoaderVersion?.Trim() ?? "";
+            loaded.AutoInstall.InstanceName = loaded.AutoInstall.InstanceName?.Trim() ?? "";
             return loaded;
         }
         catch

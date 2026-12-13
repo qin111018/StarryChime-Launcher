@@ -559,9 +559,23 @@ public sealed partial class MainWindow
             Grid.SetRow(readiness, 1);
             footer.Children.Add(readiness);
             var launch = Action(
-                current == null ? "下载游戏" : "启动游戏",
+                current == null
+                    ? (AutoProvision.IsConfigured ? "安装整合包" : "下载游戏")
+                    : "启动游戏",
                 async (_, _) =>
                 {
+                    // 服务器定制版：没有实例且开了自动安装，就直接把整合包装好，
+                    // 装完若已有账号就连着启动，玩家不用手动挑版本。
+                    // Server edition: with no instance and auto-install on, build
+                    // the pack right away and continue into the launch when an
+                    // account is already present.
+                    if (current == null && AutoProvision.IsConfigured)
+                    {
+                        var created = await AutoInstallPack();
+                        if (created != null && store.Config.Accounts.Count > 0)
+                            await Launch(created);
+                        return;
+                    }
                     if (current == null)
                     {
                         page = "downloads";

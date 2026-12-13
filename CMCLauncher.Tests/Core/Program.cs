@@ -54,6 +54,9 @@ try
     // 服务器定制版：验证预置服务器写入 servers.dat 的行为。
     // Server edition: verifies how the preset server is written into servers.dat.
     PresetServerTests.Run(Path.Combine(root, "preset-servers"), Check);
+    // 服务器定制版：验证自动安装整合包的配置解析与实例匹配。
+    // Server edition: verifies auto-install config parsing and instance matching.
+    AutoProvisionTests.Run(Path.Combine(root, "auto-provision"), Check);
     // 模组同步的真实网络验证：默认跳过，需要 CMC_SYNC_LIVE=1 才执行。
     // Live mod sync verification; skipped unless CMC_SYNC_LIVE=1.
     await ModSyncLiveTests.RunAsync(Path.Combine(root, "mod-sync"), Check);

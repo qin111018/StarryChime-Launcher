@@ -51,6 +51,60 @@ public sealed partial class MainWindow
     ProgressBar? launchCardProgress;
     Button? launchCardCancel;
 
+    // 服务器定制版：一键把整合包装好——没有实例时自动建实例、装加载器、
+    // 补齐客户端整合包文件。返回已就绪的实例；失败时抛给调用方提示。
+    // Server edition: one-click pack provisioning — creates the instance,
+    // installs the loader, and fills the client pack files. Returns the ready
+    // instance; failures bubble up to the caller.
+    async Task<Instance?> AutoInstallPack()
+    {
+        if (!AutoProvision.IsConfigured)
+            return null;
+        var existing = AutoProvision.Find(store);
+        if (existing != null)
+            return existing;
+        var progress = new Progress<(double Value, string Stage)>(update =>
+        {
+            if (activeWork is { } work)
+            {
+                work.Progress = Math.Max(work.Progress ?? 0, update.Value);
+                work.Stage = update.Stage;
+            }
+            RefreshTaskMetrics();
+        });
+        Instance? created = null;
+        await Run(
+            async ct =>
+            {
+                created = await AutoProvision.Ensure(core, store, progress, AddLog, ct);
+                SetSelectedInstance(created);
+                await store.Save();
+            },
+            "安装整合包"
+        );
+        Render();
+        return created;
+    }
+
+    // 启动器启动时调用：自动装一次，失败只写日志，绝不打断玩家。
+    // Called at launcher startup: provisions once; failures are logged only and
+    // never interrupt the player.
+    async Task AutoInstallOnStartup()
+    {
+        try
+        {
+            await AutoInstallPack();
+        }
+        catch (Exception ex)
+        {
+            AddLog("自动安装整合包失败：" + ex.Message);
+            // 启动时的自动安装没有弹窗，状态栏留一行原因便于排查。
+            // Startup provisioning has no dialog, so leave the reason in the
+            // status bar for diagnosis.
+            Report("自动安装整合包失败：" + ex.Message);
+        }
+    }
+
     // 先验证账号并补全依赖，出现游戏窗口后才把启动任务标记完成。
     async Task Launch(Instance instance)
     {

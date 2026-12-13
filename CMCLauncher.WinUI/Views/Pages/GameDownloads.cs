@@ -195,9 +195,18 @@ public sealed partial class MainWindow
             {
                 if (viewVersion != renderVersion)
                     return;
-                if (installation && installCard.Visibility == Visibility.Visible)
-                    loader.Focus(FocusState.Programmatic);
-                else if (!installation && versionCard.Visibility == Visibility.Visible)
+                // 卡片已离开可视树时再 Focus 会碰到已释放的 WinRT 对象，
+                // 表现为 AccessViolation 直接把进程带走，所以先确认还挂在树上。
+                // Focusing a detached element can touch freed WinRT memory and
+                // take the whole process down, so check the visual tree first.
+                if (installation)
+                {
+                    if (installCard.XamlRoot != null && installCard.Visibility == Visibility.Visible)
+                        loader.Focus(FocusState.Programmatic);
+                }
+                else if (
+                    versionCard.XamlRoot != null && versionCard.Visibility == Visibility.Visible
+                )
                     versions.Focus(FocusState.Programmatic);
             });
         }
