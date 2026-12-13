@@ -89,7 +89,7 @@ public static class ModSync
 {
     // 记录上次同步状态，便于诊断（不参与决策）。
     // Records the last run for diagnostics; never used for decisions.
-    const string StateFileName = ".cmc-mod-sync.json";
+    internal const string StateFileName = ".cmc-mod-sync.json";
 
     // 是否已配置到可执行的程度。
     // Whether the feature is configured enough to run.

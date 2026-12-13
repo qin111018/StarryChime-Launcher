@@ -83,6 +83,26 @@ static class AutoProvisionTests
                 "the matching instance is found regardless of case and name"
             );
 
+            // 锁定：选中切到整合包实例，其它实例收进隐藏，文件一律不动。
+            // Locking points the selection at the pack instance and hides the
+            // rest from the list without touching any files.
+            AutoProvision.LockTo(store, match).GetAwaiter().GetResult();
+            check(
+                store.Config.SelectedInstanceId == match.Id,
+                "locking selects the pack instance"
+            );
+            check(
+                store
+                    .Config.Instances.Where(i => i.Id != match.Id)
+                    .All(i => i.HiddenFromInstanceList),
+                "locking hides every other instance from the list"
+            );
+            check(!match.HiddenFromInstanceList, "the pack instance itself stays visible");
+            check(
+                AutoProvision.Find(store) is { } stillMatched && stillMatched.Id == match.Id,
+                "hiding instances never affects which one matches"
+            );
+
             // 关闭开关后一律不动手。
             // With the switch off, nothing is configured at all.
             File.WriteAllText(file, """{ "autoInstall": { "enabled": false, "gameVersion": "1.21.1" } }""");

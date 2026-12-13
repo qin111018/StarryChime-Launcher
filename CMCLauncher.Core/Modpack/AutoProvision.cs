@@ -80,7 +80,30 @@ public static class AutoProvision
 
         var existing = Find(store);
         if (existing != null)
+        {
+            // 已有实例也要把界面锁到它身上：玩家看到的就是整合包这一个。
+            // Even an existing instance gets the UI locked onto it, so the pack
+            // instance is the only one the player sees.
+            await LockTo(store, existing);
+            log?.Invoke(
+                "已锁定整合包实例：" + existing.Name + "（" + existing.GameVersion + " · " + existing.Loader + "）"
+            );
+            // 从没同步过（没有状态文件）就当作首次准备，先拉一遍整合包，
+            // 让玩家第一次点启动就是完整状态。
+            // With no state file the pack was never synced, so run it once now
+            // and the very first launch is already complete.
+            var game = store.GameDirectory(existing);
+            if (
+                ModSync.IsConfigured
+                && !File.Exists(Store.SafePath(game, ModSync.StateFileName))
+            )
+            {
+                progress?.Report((13, "同步整合包文件"));
+                ModSync.AttachLog(log);
+                await ModSync.Run(core, game, progress, ct);
+            }
             return existing;
+        }
 
         var gameVersion = Settings.GameVersion;
         var loader = Loader;
@@ -125,6 +148,7 @@ public static class AutoProvision
         store.Config.Instances.Add(instance);
         store.Config.SelectedInstanceId = instance.Id;
         await store.Save();
+        await LockTo(store, instance);
         log?.Invoke("游戏环境已装好：" + instance.Name);
 
         if (ModSync.IsConfigured)
@@ -135,5 +159,25 @@ public static class AutoProvision
         }
         log?.Invoke("整合包已就绪，可直接启动游戏。");
         return instance;
+    }
+
+    // 把界面锁到整合包实例：选中它，并把其它实例收进「隐藏」——列表与选择器
+    // 里就只剩整合包这一个，玩家不会点错版本。文件与存档原样保留，
+    // 想找回时在实例库的「隐藏实例」筛选中可以随时取消隐藏。
+    // Locks the UI onto the pack instance: selects it and hides every other
+    // instance from the list. Files and saves are untouched; they can be
+    // restored from the "hidden instances" filter later.
+    public static async Task LockTo(Store store, Instance keep)
+    {
+        if (keep.HiddenFromInstanceList)
+            await store.SetInstanceListHidden(keep, false);
+        store.Config.SelectedInstanceId = keep.Id;
+        var others = store.Config.Instances.Where(instance =>
+            !string.Equals(instance.Id, keep.Id, StringComparison.Ordinal)
+            && !instance.HiddenFromInstanceList
+        );
+        foreach (var instance in others.ToArray())
+            await store.SetInstanceListHidden(instance, true);
+        await store.Save();
     }
 }

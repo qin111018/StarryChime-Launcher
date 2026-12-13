@@ -47,6 +47,7 @@ public sealed partial class MainWindow
     bool launching;
     string? launcherExitBehavior;
     GameDebugWindow? debugWindow;
+    LaunchStatusWindow? launchStatusWindow;
     TextBlock? launchStatusText;
     ProgressBar? launchCardProgress;
     Button? launchCardCancel;
@@ -60,9 +61,6 @@ public sealed partial class MainWindow
     {
         if (!AutoProvision.IsConfigured)
             return null;
-        var existing = AutoProvision.Find(store);
-        if (existing != null)
-            return existing;
         var progress = new Progress<(double Value, string Stage)>(update =>
         {
             if (activeWork is { } work)
@@ -70,20 +68,54 @@ public sealed partial class MainWindow
                 work.Progress = Math.Max(work.Progress ?? 0, update.Value);
                 work.Stage = update.Stage;
             }
+            launchStatusWindow?.SetProgress(update.Value, Ui(update.Stage));
             RefreshTaskMetrics();
         });
+        // 置顶小窗：装整合包本质上就是一串下载，让玩家在哪儿都看得见。
+        // Pinned card: provisioning is a long download chain, keep it visible.
+        var status = ShowLaunchStatus(Ui("Installing modpack"), null, () => task?.Cancel());
         Instance? created = null;
-        await Run(
-            async ct =>
-            {
-                created = await AutoProvision.Ensure(core, store, progress, AddLog, ct);
-                SetSelectedInstance(created);
-                await store.Save();
-            },
-            "安装整合包"
-        );
+        try
+        {
+            await Run(
+                async ct =>
+                {
+                    created = await AutoProvision.Ensure(core, store, progress, AddLog, ct);
+                    SetSelectedInstance(created);
+                    await store.Save();
+                },
+                "准备整合包"
+            );
+        }
+        finally
+        {
+            status.CloseSafe();
+        }
         Render();
         return created;
+    }
+
+    // 显示（并顺带替掉旧的）置顶启动状态窗。
+    // Shows the pinned launch card, replacing any previous one.
+    LaunchStatusWindow ShowLaunchStatus(
+        string subtitle,
+        Func<long>? bytes = null,
+        Action? cancel = null
+    )
+    {
+        launchStatusWindow?.CloseSafe();
+        var window = new LaunchStatusWindow(
+            lightTheme,
+            PrimaryColor,
+            ServerEdition.Current.LauncherName,
+            subtitle,
+            bytes,
+            cancel,
+            Ui
+        );
+        window.Activate();
+        launchStatusWindow = window;
+        return window;
     }
 
     // 启动器启动时调用：自动装一次，失败只写日志，绝不打断玩家。
@@ -93,7 +125,16 @@ public sealed partial class MainWindow
     {
         try
         {
-            await AutoInstallPack();
+            // 装好（或本来就有）之后把选中切到整合包实例，玩家开机即落在正确存档。
+            // Once ready, point the selection at the pack instance so the player
+            // lands on the right save every time.
+            var instance = await AutoInstallPack();
+            if (instance != null)
+            {
+                SetSelectedInstance(instance);
+                await store.Save();
+                Render();
+            }
         }
         catch (Exception ex)
         {
@@ -117,6 +158,19 @@ public sealed partial class MainWindow
         SetTaskButtonsEnabled(task == null);
         StartInstanceDebugLog(instance);
         var launchDebugWindow = debugWindow;
+        // 点完启动立刻弹一个置顶小窗：模组同步、资源校验都在这里实时可见，
+        // 主窗口切到后台也不影响玩家看进度。
+        // Pop a pinned card right after launch: mod sync and asset checks stay
+        // visible even when the main window goes behind other windows.
+        ShowLaunchStatus(
+            Ui("Starting") + " " + instance.Name,
+            () => backgroundWork.TryGetValue(key, out var state) ? state.Work.Bytes : 0,
+            () =>
+            {
+                if (backgroundWork.TryGetValue(key, out var work))
+                    work.Cancellation.Cancel();
+            }
+        );
         void ReportLaunch(double value, string stage)
         {
             if (!backgroundWork.TryGetValue(key, out var work))
@@ -124,6 +178,7 @@ public sealed partial class MainWindow
             work.Work.Progress = Math.Max(work.Work.Progress ?? 0, value);
             work.Work.Stage = stage;
             launchDebugWindow?.SetProgress(value, Ui(stage));
+            launchStatusWindow?.SetProgress(value, Ui(stage));
             RefreshTaskMetrics();
         }
         var progress = new Progress<(double Value, string Stage)>(update =>
@@ -302,6 +357,10 @@ public sealed partial class MainWindow
         }
         finally
         {
+            // 游戏窗口已出现（或启动失败），置顶状态窗的使命结束。
+            // The pinned card has done its job once the game window appears.
+            launchStatusWindow?.CloseSafe();
+            launchStatusWindow = null;
             startingInstance = null;
             SetTaskButtonsEnabled(task == null);
             RefreshLaunchCard();

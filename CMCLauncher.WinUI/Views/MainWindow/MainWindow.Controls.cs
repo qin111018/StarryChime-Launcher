@@ -235,9 +235,18 @@ public sealed partial class MainWindow
 
     internal ComboBox InstanceSelector()
     {
+        // 服务器定制版：隐藏的实例不进选择器，玩家眼前只有整合包那一个；
+        // 当前选中项始终保留，避免下拉框出现空选。
+        // Server edition: hidden instances stay out of the selector so only the
+        // pack instance shows; the current selection is always kept.
+        var candidates = store
+            .Config.Instances.Where(instance => !instance.HiddenFromInstanceList)
+            .ToList();
+        if (selected != null && !candidates.Contains(selected))
+            candidates.Add(selected);
         var combo = new BelowComboBox
         {
-            ItemsSource = store.Config.Instances,
+            ItemsSource = candidates,
             DisplayMemberPath = nameof(Instance.Name),
             SelectedItem = selected,
             IsEnabled = !AnyGameLaunching,
