@@ -60,3 +60,25 @@ python -B scripts/package-desktop.py --publish .artifacts/dist/v0.1.1/osx-arm64 
 
 Windows 上的 Avalonia 前端被刻意禁止发布（`RejectWindowsAvaloniaPublish` 目标），
 因为 Windows 正式产物一律走 WinUI 版，避免两个外壳并存造成支持混乱。
+
+## 玩家侧首次运行注意
+
+**macOS**：包未做代码签名与公证（需要 Apple 开发者账号）。解压后如果提示
+「无法打开，因为无法验证开发者」，右键 → 打开，或执行：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/星空长鸣启动器.app"
+```
+
+首次启动后若要固定到程序坞，把 `.app` 拖进「应用程序」文件夹即可。
+Apple Silicon 机器拿 `osx-arm64`，Intel 机器拿 `osx-x64`；拿错了会在启动时报架构不匹配。
+
+**Linux**：解压后 `chmod +x CMCLauncher.Avalonia`（归档里已带 755，部分解压工具会丢），然后 `./CMCLauncher.Avalonia`。
+缺图形库时按发行版补依赖：
+
+```bash
+sudo apt install libx11-6 libice6 libsm6 libfontconfig1     # Debian / Ubuntu
+sudo dnf install libX11 libICE libSM fontconfig             # Fedora
+```
+
+Wayland 会话下 Avalonia 走兼容层运行；如果遇到输入法或缩放异常，可用 `GDK_BACKEND=x11` 启动。
