@@ -131,7 +131,7 @@ static class Installer
             @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + UninstallKeyName
         );
         key.SetValue("DisplayName", AppName);
-        key.SetValue("DisplayVersion", "0.1.0-beta");
+        key.SetValue("DisplayVersion", "0.1.1-beta");
         key.SetValue("Publisher", "星空长鸣");
         key.SetValue("DisplayIcon", Path.Combine(directory, LauncherExe));
         key.SetValue("InstallLocation", directory);

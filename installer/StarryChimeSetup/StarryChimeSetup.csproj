@@ -20,11 +20,11 @@
     <AssemblyName>星空长鸣启动器-安装包</AssemblyName>
     <RootNamespace>StarryChimeSetup</RootNamespace>
     <ApplicationIcon>assets\cmc-logo.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>星空长鸣启动器</Product>
     <Company>星空长鸣</Company>
-    <FileVersion>0.1.0.0</FileVersion>
-    <InformationalVersion>0.1.0-beta</InformationalVersion>
+    <FileVersion>0.1.1.0</FileVersion>
+    <InformationalVersion>0.1.1-beta</InformationalVersion>
     <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
   </PropertyGroup>
 

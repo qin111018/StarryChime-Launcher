@@ -3,20 +3,30 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>io.github.cmclauncher-dev.cmclauncher</string>
+    <string>cn.rainplay.starrychime.launcher</string>
     <key>CFBundleName</key>
-    <string>CMCLauncher</string>
+    <string>星空长鸣启动器</string>
+    <key>CFBundleDisplayName</key>
+    <string>星空长鸣启动器</string>
     <key>CFBundleExecutable</key>
     <string>CMCLauncher.Avalonia</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.1</string>
+    <key>CFBundleVersion</key>
+    <string>0.1.1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLName</key>
-            <string>io.github.cmclauncher-dev.cmclauncher</string>
+            <string>cn.rainplay.starrychime.launcher</string>
             <key>CFBundleURLSchemes</key>
             <array><string>cmclauncher</string></array>
         </dict>

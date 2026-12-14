@@ -8,6 +8,25 @@
 
 ---
 
+## 0.1.1-beta（2026-12-14）
+
+跟进上游 `51e0e72`（CMCLauncher 1.1.0 beta2，含 PR #108 性能优化），并首次产出桌面三平台构建。
+
+### 平台
+
+- Windows：WinUI 3 自包含版 + 单文件安装包（免管理员、免预装运行时）。
+- Linux x64：Avalonia 前端，自包含 tar.gz，解压即用（归档内保留 `755` 可执行位）。
+- macOS：`osx-arm64`（Apple Silicon）与 `osx-x64`（Intel）两个 `.app` 包，清单换成 `cn.rainplay.starrychime.launcher`，显示名「星空长鸣启动器」。
+- Android 与 iOS 暂未产出：仓库没有对应的 Avalonia 移动端工程头，且本机无 Android SDK/NDK、iOS 必须依赖 macOS + Xcode。
+
+### 跟进上游
+
+- 合并 13 个上游提交：性能优化（下载调度、列表回收、内容检查缓存）、LegacyPackTransport 的 Windows 8.1 下载回退、重复内容清理修复、任务角标自适应。
+- 冲突仅 `MainWindow.xaml.cs` 标题栏一处：保留「名称与图标读 `server-edition.json`」，并吸收上游 `DecodePixelWidth = 72` 的图标解码优化。
+- 打包脚本 `scripts/package-desktop.py` 增加两处加固：`--app-name` 可给 Mac 应用包改名；归档权限显式写成 `755/644`，不再把 Windows 的 `777` 带进 tar。
+
+---
+
 ## 0.1.0-beta（2026-12-13）
 
 首个服务器定制版。功能基线为上游 CMCLauncher `2d99ecb`。

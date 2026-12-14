@@ -45,7 +45,13 @@ def validate_apphost(path: Path, rid: str) -> None:
             raise ValueError("The Mach-O app host architecture does not match the requested RID.")
 
 
-def package(publish: Path, output: Path, rid: str, app_bundle: bool = False) -> None:
+def package(
+    publish: Path,
+    output: Path,
+    rid: str,
+    app_bundle: bool = False,
+    app_name: str = "CMCLauncher.app",
+) -> None:
     if app_bundle and not rid.startswith("osx-"):
         raise ValueError("Application bundles require a macOS target.")
     publish = publish.resolve(strict=True)
@@ -85,7 +91,7 @@ def package(publish: Path, output: Path, rid: str, app_bundle: bool = False) -> 
                 if not set(required).issubset(archive.namelist()) or archive.testzip() is not None:
                     raise ValueError("The desktop archive failed verification.")
         else:
-            runtime_prefix = "CMCLauncher.app/Contents/MacOS/" if app_bundle else ""
+            runtime_prefix = f"{app_name}/Contents/MacOS/" if app_bundle else ""
             with tarfile.open(temporary, "w:gz") as archive:
                 for file in files:
                     if not file.is_file():
@@ -96,15 +102,30 @@ def package(publish: Path, output: Path, rid: str, app_bundle: bool = False) -> 
                     info = archive.gettarinfo(str(file), arcname=runtime_prefix + relative)
                     info.uid = info.gid = 0
                     info.uname = info.gname = ""
-                    if relative == required[0]:
-                        info.mode |= 0o111
+                    # 打包机可能是 Windows（NTFS 没有 POSIX 位），归档里的权限
+                    # 必须显式写成 755/644，否则解压后满盘 777 世界可写。
+                    # Archives may be built on NTFS, which has no POSIX bits: pin
+                    # them explicitly so nothing unpacks as world-writable 777.
+                    info.mode = 0o755 if relative == required[0] else 0o644
                     with file.open("rb") as stream:
                         archive.addfile(info, stream)
                 for name in ("README.md", "LICENSE"):
-                    archive.add(repo / name, arcname=name, recursive=False)
+                    doc = archive.gettarinfo(str(repo / name), arcname=name)
+                    doc.uid = doc.gid = 0
+                    doc.uname = doc.gname = ""
+                    doc.mode = 0o644
+                    with (repo / name).open("rb") as stream:
+                        archive.addfile(doc, stream)
                 if app_bundle:
-                    archive.add(repo / "packaging/macos/Info.plist",
-                                arcname="CMCLauncher.app/Contents/Info.plist", recursive=False)
+                    plist = archive.gettarinfo(
+                        str(repo / "packaging/macos/Info.plist"),
+                        arcname=f"{app_name}/Contents/Info.plist",
+                    )
+                    plist.uid = plist.gid = 0
+                    plist.uname = plist.gname = ""
+                    plist.mode = 0o644
+                    with (repo / "packaging/macos/Info.plist").open("rb") as stream:
+                        archive.addfile(plist, stream)
             with tarfile.open(temporary, "r:gz") as archive:
                 names = archive.getnames()
                 if (len(names) != len(set(names))
@@ -123,5 +144,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rid", choices=("linux-x64", "osx-arm64", "osx-x64", "win-x64"), required=True)
     parser.add_argument("--app-bundle", action="store_true", help="Package the macOS Launch Services application bundle.")
+    parser.add_argument(
+        "--app-name",
+        default="CMCLauncher.app",
+        help="Folder name of the macOS bundle; brand it per edition.",
+    )
     options = parser.parse_args()
-    package(options.publish, options.output, options.rid, options.app_bundle)
+    package(options.publish, options.output, options.rid, options.app_bundle, options.app_name)

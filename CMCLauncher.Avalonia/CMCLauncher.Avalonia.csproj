@@ -11,8 +11,8 @@
     <RootNamespace>CMCLauncher.Avalonia</RootNamespace>
     <Product>星空长鸣启动器</Product>
     <Title>星空长鸣启动器</Title>
-    <Version>0.1.0</Version>
-    <InformationalVersion>0.1.0-beta</InformationalVersion>
+    <Version>0.1.1</Version>
+    <InformationalVersion>0.1.1-beta</InformationalVersion>
     <ApplicationIcon>../CMCLauncher.WinUI/assets/cmc-logo.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Tagged release jobs pass LauncherIsRelease=true; the About page reads this metadata and otherwise shows "In dev". -->
