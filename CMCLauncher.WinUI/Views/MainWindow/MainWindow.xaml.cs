@@ -404,7 +404,9 @@ public sealed partial class MainWindow : Window
             SplitView.IsPaneOpenProperty,
             (_, _) => SyncTaskDrawerOverlay()
         );
-        TaskDrawer.SizeChanged += (_, _) => ApplyPersonalization();
+        // 任务抽屉调整大小后应保持当前外观设置。
+        // The task drawer should retain the current appearance after resizing.
+        TaskDrawer.SizeChanged += (_, _) => QueuePersonalization();
         TaskDrawerTitle.Text = Ui("Tasks in progress");
         TaskManagerLabel.Text = Ui("Tasks");
         PageTitle.Text = Ui(PageTitle.Text);
@@ -526,12 +528,16 @@ public sealed partial class MainWindow : Window
         // the configuration, otherwise the caption is renamed but the corner label
         // still says the upstream name.
         TitleLabel.Text = ServerEdition.Current.LauncherName;
-        TitleIcon.Source = new BitmapImage(
-            new Uri(
+        // 标题图标占 18 个逻辑像素，支持最高 400% 的缩放（上游优化，保留）。
+        // The title icon spans 18 logical pixels at display scales up to 400%.
+        TitleIcon.Source = new BitmapImage
+        {
+            DecodePixelWidth = 72,
+            UriSource = new Uri(
                 ServerEdition.LogoPath()
                     ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.png")
-            )
-        );
+            ),
+        };
         AppWindow.SetIcon(
             ServerEdition.IconPath()
                 ?? Path.Combine(AppContext.BaseDirectory, "assets", "cmc-logo.ico")
