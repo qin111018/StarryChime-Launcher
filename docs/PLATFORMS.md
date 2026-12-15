@@ -11,6 +11,7 @@
 | Linux x64 | Avalonia | `星空长鸣启动器-0.1.1-linux-x64.tar.gz` | 43 MB | glibc 2.28+，需 X11 或 Wayland |
 | macOS Apple Silicon | Avalonia | `星空长鸣启动器-0.1.1-osx-arm64.app.tar.gz` | 44 MB | macOS 11+ |
 | macOS Intel | Avalonia | `星空长鸣启动器-0.1.1-osx-x64.app.tar.gz` | 46 MB | macOS 11+ |
+| Android 7.0+ (arm64) | Avalonia.Android（单视图） | `星空长鸣启动器-0.1.1-android.apk` | 68 MB | 允许安装未知来源应用；仅提供服务器信息 / 公告 / 离线昵称的伴侣页 |
 
 ## 构建命令
 
@@ -40,26 +41,50 @@ python -B scripts/package-desktop.py --publish .artifacts/dist/v0.1.1/osx-arm64 
 
 `-p:SeedMapLibrary=` 是必需的：它跳过需要 C++ 工具链的原生种子地图库，服务器版不需要该功能。
 
-## 为什么没有 Android / iOS
+# Android（.NET 10 SDK + android 工作负载 + Android SDK）
+dotnet publish CMCLauncher.Android/CMCLauncher.Android.csproj -f net10.0-android -c Release \
+  -p:AndroidSdkDirectory=D://android-sdk -p:JavaSdkDirectory="C://Program Files//Java//jdk-21"
+# 产物：CMCLauncher.Android/bin/Release/net10.0-android/cn.rainplay.starrychime.launcher-Signed.apk
+# 首次准备工具链：
+#   dotnet workload install android
+#   dotnet build CMCLauncher.Android/CMCLauncher.Android.csproj -t:InstallAndroidDependencies -f net10.0-android \
+#     -p:AndroidSdkDirectory=D://android-sdk -p:AcceptAndroidSDKLicenses=True -p:JavaSdkDirectory="C://Program Files//Java//jdk-21"
 
-不是打包参数的问题，是**工程头不存在**：
+## Android 预览版（伴侣页）
 
-1. 仓库只有两个前端工程（`CMCLauncher.WinUI`、`CMCLauncher.Avalonia`），Avalonia 侧只引用了
-   `Avalonia.Desktop`。Android 需要 `Avalonia.Android` 工程头（`MainActivity` + `AndroidManifest.xml` + 资源），
-   iOS 需要 `Avalonia.iOS` 工程头（`AppDelegate` + `Info.plist`），二者都需要新建。
-2. 本机工具链缺口：`dotnet workload list` 为空（未装 `android` / `ios` 工作负载），
-   `ANDROID_HOME` 未设置（无 Android SDK/NDK）。装齐约需 2 GB 下载 + 管理员权限。
-3. iOS 还有硬门槛：**必须在 macOS + Xcode 上链接签名**，Windows 无法产出可安装的 `.ipa`。
+产物：`星空长鸣启动器-0.1.1-android.apk`（`cn.rainplay.starrychime.launcher`，versionCode 2，minSdk 24 / targetSdk 36，
+arm64-v8a + x86_64，debug 签名，68 MB）。
 
-要真正上移动端，需要的工作量大致是：
+**为什么不是完整的启动器界面**：桌面版的 21k 行 Avalonia 界面全部建立在 `Avalonia.Controls.Window` 上
+（主窗口、任务抽屉、各确认弹窗都是 `new Window`），而 Android 的单视图宿主 `ISingleViewApplicationLifetime`
+不允许实例化 `Window`（`WindowingPlatformStub.CreateWindow` 直接抛 `NotSupportedException`）；即便重写成单视图，
+启动 Minecraft Java 版还依赖桌面 JVM 与显卡环境，手机上也跑不起来。所以安卓版做成**伴侣页**：
 
-- 新建 `CMCLauncher.Android`（`net8.0-android`）+ `CMCLauncher.iOS`（`net8.0-ios`）两个工程头；
-- 为 `CMCLauncher.Platform.Abstractions` 补一份移动端实现（进程/环境/退出监听三件套）；
-- 触屏适配：首页与实例库的布局在手机竖屏下需要重排，启动参数里的 JVM 路径也需按平台切换；
-- 签名：Android 需自签 keystore，iOS 需 Apple 开发者账号与描述文件。
+- 品牌头（LOGO / 名称 / 标语 / `0.1.1-beta` 版本号）与 `server-edition.json` 同源；
+- 服务器卡片：名称、地址、目标版本，一键复制地址到剪贴板；
+- 公告：`homeNote`；
+- 进服昵称（离线）：写入与桌面版同结构的 `settings.json`（`Account.Offline` 规则、3–16 位字母数字下划线）；
+- 关于：说明手机端的能力边界。
 
-Windows 上的 Avalonia 前端被刻意禁止发布（`RejectWindowsAvaloniaPublish` 目标），
-因为 Windows 正式产物一律走 WinUI 版，避免两个外壳并存造成支持混乱。
+**工程结构**（`CMCLauncher.Android/`）：
+
+| 文件 | 作用 |
+|---|---|
+| `CMCLauncher.Android.csproj` | `net10.0-android`，引用 `CMCLauncher.Core` + `Avalonia.Android`；关闭 Android SDK 注入的 `Android.App/Widget` 全局 using（与 Avalonia 控件同名）；`PublishTrimmed=false`、`RunAOTCompilation=false`、`AndroidEnableMarshalMethods=false` |
+| `AndroidProgram.cs` | `App : Application`（单视图）+ `PrepareBundledFiles()`：把内嵌的 `server-edition.json` 与 LOGO 解到应用私有目录并设 `CMC_SERVER_EDITION`，因为 `CMCLauncher.Core` 只从文件系统读这两样 |
+| `MainActivity.cs` | `AvaloniaMainActivity<App>`，主题必须是 `Theme.AppCompat.*`（AvaloniaActivity 继承 AppCompatActivity），INTERNET 权限用程序集特性声明 |
+| `AndroidHomeView.cs` | 单视图首页（纯代码构建），不依赖 `Window` |
+
+**踩过的坑**（改动时别踩回去）：
+
+1. `Theme = "@android:style/Theme.Material..."` 会在 `AppCompatDelegateImpl.createSubDecor` 崩，必须用 AppCompat 主题。
+2. Release 默认开启的 marshal methods 会让启动时报 `UnsatisfiedLinkError: AvaloniaActivity.n_onCreate`，关掉即可。
+3. 粗体（`FontWeight.SemiBold`）中文在 `WithInterFont()` 下回退不到系统 CJK 字体，会渲染成豆腐块；标题只用字号区分层级。
+4. Debug 版默认走 Fast Deployment（APK 里不带程序集），要独立安装包需加 `-p:EmbedAssembliesIntoApk=true`。
+5. SkiaSharp 2.88.9 的 `libSkiaSharp.so` 不是 16 KB 页对齐，Android 15+ 的 16 KB 页设备（少数新机/开发版）可能装不上或启动失败，等 SkiaSharp 升级。
+6. `adb` 模拟器中 `MSYS_NO_PATHCONV=1` 才能把 `/data/user/0/...` 原样传给 `adb shell`。
+
+**iOS 仍然没有**：必须在 macOS + Xcode 上链接签名，Windows 无法产出 `.ipa`；同样需要新写 `Avalonia.iOS` 工程头。
 
 ## 玩家侧首次运行注意
 
@@ -82,3 +107,7 @@ sudo dnf install libX11 libICE libSM fontconfig             # Fedora
 ```
 
 Wayland 会话下 Avalonia 走兼容层运行；如果遇到输入法或缩放异常，可用 `GDK_BACKEND=x11` 启动。
+
+**Android**：把 `星空长鸣启动器-0.1.1-android.apk` 传到手机，点开允许「安装未知来源应用」即可安装（`adb install -r` 亦可）。
+包是项目自签的 debug 签名，部分手机管家会提示「未知开发者」，选继续安装。适合 Android 7.0+ 的 arm64 手机；
+模拟器（x86_64）同样可装。打开后是伴侣页：看服务器地址/版本、一键复制地址、改离线昵称，不能启动游戏。

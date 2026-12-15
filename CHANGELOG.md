@@ -17,7 +17,8 @@
 - Windows：WinUI 3 自包含版 + 单文件安装包（免管理员、免预装运行时）。
 - Linux x64：Avalonia 前端，自包含 tar.gz，解压即用（归档内保留 `755` 可执行位）。
 - macOS：`osx-arm64`（Apple Silicon）与 `osx-x64`（Intel）两个 `.app` 包，清单换成 `cn.rainplay.starrychime.launcher`，显示名「星空长鸣启动器」。
-- Android 与 iOS 暂未产出：仓库没有对应的 Avalonia 移动端工程头，且本机无 Android SDK/NDK、iOS 必须依赖 macOS + Xcode。
+- **Android 预览版**（`星空长鸣启动器-0.1.1-android.apk`，68 MB）：新增 `CMCLauncher.Android`（`net10.0-android`）单视图工程头，复用 `CMCLauncher.Core`，提供服务器信息 / 一键复制地址 / 公告 / 离线昵称保存的伴侣页；桌面版的 `Window` 界面无法在 Android 上实例化，且手机端无法启动 Minecraft Java 版，所以不是完整启动器。
+- iOS 暂未产出：必须在 macOS + Xcode 上链接签名，Windows 无法产出 `.ipa`。
 
 ### 跟进上游
 
